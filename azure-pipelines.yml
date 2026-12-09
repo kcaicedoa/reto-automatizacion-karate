@@ -1,0 +1,69 @@
+trigger:
+  - main
+
+pool:
+  name: Default
+
+steps:
+
+  # 1. Descargar repositorio
+  - checkout: self
+    clean: true
+
+  # 2. Validar Java
+  - task: PowerShell@2
+    displayName: 'Validar instalación de Java'
+    inputs:
+      targetType: 'inline'
+      script: |
+        java -version
+
+        if ($LASTEXITCODE -ne 0) {
+          throw "Java no está disponible"
+        }
+
+  # 3. Validar Maven
+  - task: PowerShell@2
+    displayName: 'Validar instalación de Maven'
+    inputs:
+      targetType: 'inline'
+      script: |
+        mvn -version
+
+        if ($LASTEXITCODE -ne 0) {
+          throw "Maven no está disponible"
+        }
+
+  # 4. Ejecutar pruebas Karate
+  - task: PowerShell@2
+    displayName: 'Ejecutar pruebas API con Karate'
+    inputs:
+      targetType: 'inline'
+      workingDirectory: '$(Build.SourcesDirectory)'
+      script: |
+        mvn clean test
+
+        if ($LASTEXITCODE -ne 0) {
+          throw "La ejecución de Maven falló"
+        }
+
+  # 5. Publicar resultados JUnit
+  - task: PublishTestResults@2
+    displayName: 'Publicar resultados Karate'
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: 'JUnit'
+      testResultsFiles: '**/surefire-reports/TEST-*.xml'
+      searchFolder: '$(Build.SourcesDirectory)'
+      mergeTestResults: true
+      failTaskOnFailedTests: true
+      testRunTitle: 'Pruebas API Karate'
+
+  # 6. Publicar reporte HTML Karate
+  - task: PublishPipelineArtifact@1
+    displayName: 'Publicar reporte HTML Karate'
+    condition: succeededOrFailed()
+    inputs:
+      targetPath: '$(Build.SourcesDirectory)/target/karate-reports'
+      artifact: 'Reporte-Karate'
+      publishLocation: 'pipeline'
