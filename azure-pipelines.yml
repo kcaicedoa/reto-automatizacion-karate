@@ -41,7 +41,7 @@ steps:
       targetType: 'inline'
       workingDirectory: '$(Build.SourcesDirectory)'
       script: |
-        mvn clean test
+        mvn clean test -Dtest=TestRunner
 
         if ($LASTEXITCODE -ne 0) {
           throw "La ejecución de Maven falló"
